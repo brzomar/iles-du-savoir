@@ -2,6 +2,7 @@ import '@fontsource-variable/baloo-bhaijaan-2';
 import './style.css';
 import { MAP_WIDE } from '../game/camera';
 import { LANGS, LANG_NAMES, STRINGS, fill, type Lang, type Strings } from '../i18n';
+import { openShare } from './share';
 import type { Quiz } from '../quiz/quiz';
 import type { Source } from '../quiz/model';
 import type { WorldId } from '../world/islands';
@@ -12,6 +13,7 @@ const STAR = '<svg class="ico" viewBox="-12 -12 24 24" aria-hidden="true"><path 
 const HEART = '<svg class="ico heart" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 9.500C-13 0-9.500-9-5-9-2-9 0-6 0-6S2-9 5-9C9.500-9 13 0 0 9.500Z"/></svg>';
 const LOCK = '<svg class="ico lock" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-7-1H7V9H-7Z"/><path d="M-4-1V-4A4 4 0 0 1 4-4V-1" fill="none" stroke-width="2.4"/></svg>';
 const MAP = '<svg class="ico map" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-10-7-3.500-9.500 3.500-7 10-9.500V7L3.500 9.500-3.500 7-10 9.500Z"/><path d="M-3.500-9.500V7M3.500-7V9.500" fill="none" stroke-width="1.500"/></svg>';
+const SHARE = '<svg class="ico share" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.7 6.900-3.900M8.3 13.3l6.900 3.900"/></svg>';
 const COIN = '<svg class="ico" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9"/><circle r="5.5" fill="none"/></svg>';
 
 export interface MenuOptions {
@@ -45,6 +47,12 @@ export class UI {
   playing(on: boolean): void {
     $('hud').hidden = !on;
     $('touch').hidden = !on || !this.touch;
+  }
+
+  /** Démonstration animée sur le joystick : comment avancer. */
+  guide(on: boolean): void {
+    $('tip').textContent = this.t.pushUp;
+    $('stick').classList.toggle('guide', on);
   }
 
   /** Retire aussi la classe : le calque de la carte resterait sinon, invisible, par-dessus le joystick. */
@@ -94,6 +102,7 @@ export class UI {
         ${o.canResume ? `<button class="btn main" data-a="resume">${t.resume}</button>` : ''}
         <button class="btn ${o.canResume ? '' : 'main'}" data-a="play">${t.play}</button>
         <button class="btn" data-a="map">${t.map}</button>
+        <button class="btn" data-a="share" aria-haspopup="dialog">${SHARE}${t.share}</button>
       </div>
       <fieldset><legend>${t.difficulty}</legend><div class="seg">
         ${(['easy', 'normal'] as const).map((d) => `<button data-d="${d}" ${pressed(d === o.difficulty)}>${t[d]}</button>`).join('')}
@@ -114,6 +123,7 @@ export class UI {
       if (a === 'resume') o.onResume();
       if (a === 'mute') o.onMute();
       if (a === 'map') o.onMap();
+      if (a === 'share') openShare(t);
       if (d) o.onDifficulty(d as Difficulty);
       if (l) o.onLang(l as Lang);
     };

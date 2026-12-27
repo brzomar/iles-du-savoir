@@ -36,6 +36,8 @@ let time = 0;
 let ambient = 0;
 let mapFrom: 'menu' | 'play' = 'play';
 let stepDistance = 0;
+/** Départ de la partie tant que le joueur n'a pas encore avancé : le joystick montre le geste. */
+let guideFrom: { x: number; z: number } | null = null;
 let hintAt = 0;
 
 function setup(progress: Progress): void {
@@ -99,6 +101,8 @@ function play(progress: Progress): void {
   persist();
   ui.clear();
   setMode('play');
+  guideFrom = { ...player.pos };
+  ui.guide(true);
   intro();
 }
 
@@ -290,6 +294,7 @@ function frame(dt: number): void {
   ambient += dt;
   if (mode === 'play') {
     rules();
+    if (guideFrom && Math.hypot(player.pos.x - guideFrom.x, player.pos.z - guideFrom.z) > 1.2) { guideFrom = null; ui.guide(false); }
     ui.hud({
       place: ui.t.islands[level.islands[island].def.id].name, stars: run.stars.length, totalStars: level.stars.length,
       coins: level.coins.some((c) => c.island === island) && !shared ? coins.size : null,

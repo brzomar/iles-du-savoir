@@ -44,9 +44,9 @@ export class Input {
       this.stick = Math.hypot(x, z) < 0.15 ? { x: 0, z: 0 } : { x, z };
       knob.style.transform = `translate(${x * 34}px, ${z * 34}px)`;
     };
-    stick.addEventListener('pointerdown', (e) => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+    stick.addEventListener('pointerdown', (e) => { stickId = e.pointerId; stick.classList.add('held'); stick.setPointerCapture(e.pointerId); moveStick(e); });
     stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
-    for (const t of ['pointerup', 'pointercancel'] as const) stick.addEventListener(t, () => { stickId = null; this.stick = { x: 0, z: 0 }; knob.style.transform = ''; });
+    for (const t of ['pointerup', 'pointercancel'] as const) stick.addEventListener(t, () => { stickId = null; stick.classList.remove('held'); this.stick = { x: 0, z: 0 }; knob.style.transform = ''; });
   }
 
   clear(): void {
