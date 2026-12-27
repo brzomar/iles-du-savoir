@@ -11,7 +11,7 @@ export const fr = {
   soundOff: 'Son coupé',
   menu: 'Menu',
   controlsDesktop: 'ZQSD, WASD ou flèches pour bouger · Glisser la souris pour tourner la caméra · M pour la carte',
-  controlsTouch: 'Joystick à gauche pour bouger · Glisser l’écran pour tourner la caméra',
+  controlsTouch: 'Joystick en bas pour bouger · Glisser l’écran pour tourner la caméra',
   review: 'Prototype : le contenu religieux doit encore être relu par une personne qualifiée.',
   stars: 'Étoiles',
   coins: 'Pièces',

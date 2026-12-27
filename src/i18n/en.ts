@@ -13,7 +13,7 @@ export const en: Strings = {
   soundOff: 'Sound off',
   menu: 'Menu',
   controlsDesktop: 'WASD or arrow keys to move · Drag the mouse to turn the camera · M for the map',
-  controlsTouch: 'Left joystick to move · Drag the screen to turn the camera',
+  controlsTouch: 'Joystick at the bottom to move · Drag the screen to turn the camera',
   review: 'Prototype: the religious content still needs review by a qualified person.',
   stars: 'Stars',
   coins: 'Coins',
