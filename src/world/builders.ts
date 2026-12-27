@@ -291,15 +291,13 @@ export function islet(w: number, d: number, top: number, thick: number, rock = 0
   return g;
 }
 
-export function platform(w: number, d: number, color: number, accent: number, moving = false): THREE.Group {
+export function platform(w: number, d: number, color: number, accent: number): THREE.Group {
   const dark = new THREE.Color(color).multiplyScalar(0.8).getHex();
   const g = group(slab(w, d, 0.32, 0.22, color, 0), slab(w - 0.3, d - 0.3, 0.26, 0.2, accent, -0.3), slab(w * 0.72, d * 0.72, 0.02, 0.15, dark, 0.012), slab(w * 0.64, d * 0.64, 0.02, 0.15, color, 0.022));
   const rock = rockBody(w * 0.8, d * 0.8, -0.55, 0xa9805c);
   rock.scale.y = 0.75;
   rock.position.y = -0.1;
   g.add(rock);
-  // Les plateformes mobiles se reconnaissent à leurs lanternes d'angle.
-  if (moving) for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(ball(0.11, 0xffc65c, [x * (w / 2 - 0.15), -0.42, z * (d / 2 - 0.15)], 1.5, 8));
   return g;
 }
 
@@ -320,6 +318,22 @@ export function gate(accent: number): { root: THREE.Group; doors: [THREE.Group, 
   }) as [THREE.Group, THREE.Group];
   root.add(...doors);
   return { root, doors };
+}
+
+/** Passerelle de planches entre deux étapes, en escalier doux si elle monte ; l'origine est le bord de départ. */
+export function walkway(w: number, dx: number, dy: number, length: number, accent: number): THREE.Group {
+  const g = new THREE.Group();
+  const n = Math.max(3, Math.round(length / 0.4)), step = length / n;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    g.add(box(w, 0.22, step * 0.94, i % 2 ? 0xb98a58 : 0xc99a66, [dx * t, dy * t - 0.11, -length * t]));
+  }
+  for (const s of [-1, 1]) {
+    const rail = box(0.14, 0.14, Math.hypot(dx, dy, length), accent, [dx / 2 + s * (w / 2 + 0.02), dy / 2 + 0.06, -length / 2]);
+    rail.rotation.set(Math.atan2(dy, Math.hypot(dx, length)), Math.atan2(-dx, length), 0, 'YXZ');
+    g.add(rail);
+  }
+  return g;
 }
 
 export function bridge(accent: number): THREE.Group {

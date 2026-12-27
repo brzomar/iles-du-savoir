@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { groundBelow, type Vec3 } from '../game/physics';
+import type { Vec3 } from '../game/physics';
 import type { Player } from '../game/player';
 import type { Quest } from '../game/quests';
-import { backdrop, finale, bake, blob, bridge, clock, gate, islet, item, marker, mat, person, platform, prop, rim, starGeometry, type Walker } from './builders';
+import { backdrop, finale, bake, blob, bridge, clock, gate, islet, item, marker, mat, person, platform, prop, rim, starGeometry, walkway, type Walker } from './builders';
 import { Life } from './life';
 import { MOTES, decorate, motes, sea, windPlayer } from './terrain';
 import { PILLARS, type IslandDef } from './islands';
@@ -42,12 +42,10 @@ export class World {
   private npcs: NpcView[] = [];
   private blob: THREE.Mesh;
   private levelRoot = new THREE.Group();
-  private movers: { obj: THREE.Object3D; solid: Level['solids'][number] }[] = [];
   private pickups = new Map<string, THREE.Mesh>();
   private gates: GateView[] = [];
   private sparks: { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }[] = [];
   private night = 0;
-  private squash = 0;
   private walk = 0;
   private moon: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null;
 
@@ -117,7 +115,6 @@ export class World {
     this.defs = level.islands.map((i) => i.def);
     this.levelRoot.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); if (o instanceof THREE.InstancedMesh) o.dispose(); });
     this.levelRoot.clear();
-    this.movers = [];
     this.pickups.clear();
     this.gates = [];
     this.npcs = [];
@@ -134,8 +131,10 @@ export class World {
       this.levelRoot.add(flora);
       flora.traverse((o) => { if (o instanceof THREE.InstancedMesh) this.flora.push({ obj: o, z: z - 23 }); });
       for (const s of isl.platforms) {
-        const obj = add(bake(platform(s.max.x - s.min.x, s.max.z - s.min.z, def.platform, def.accent, !!s.motion)), (s.min.x + s.max.x) / 2, s.max.y, (s.min.z + s.max.z) / 2);
-        if (s.motion) this.movers.push({ obj, solid: s });
+        add(bake(platform(s.half * 2, s.near.z - s.far.z, def.platform, def.accent)), s.near.x, s.near.y, (s.near.z + s.far.z) / 2);
+      }
+      for (const { near: a, far: b, half } of isl.walkways) {
+        add(bake(walkway(half * 2, b.x - a.x, b.y - a.y, a.z - b.z, def.accent)), a.x, a.y, a.z);
       }
       for (const p of isl.props) {
         const o = add(bake(prop(p.type, def.accent), true), p.pos.x, p.pos.y, p.pos.z);
@@ -311,7 +310,7 @@ export class World {
     if (this.moon) { this.moon.material.opacity = this.night; this.moon.visible = this.night > 0.02; }
   }
 
-  update(dt: number, time: number, player: Player, level: Level, island: number, quests: Quest[]): void {
+  update(dt: number, time: number, player: Player, island: number, quests: Quest[]): void {
     clock.value = time;
     windPlayer.value.set(player.pos.x, player.pos.y, player.pos.z);
     this.updateNpcs(time, quests, player);
@@ -322,7 +321,6 @@ export class World {
     const lit = [...this.lampSpots].sort((a, b) => a.distanceToSquared(windPlayer.value) - b.distanceToSquared(windPlayer.value));
     this.lamps.forEach((l, i) => { if (lit[i]) l.position.copy(lit[i]); l.intensity = this.night * (14 + Math.sin(time * 9 + i * 2) * 1.5); });
     if (this.glows) this.glows.material.opacity = 0.12 + this.night * 0.5;
-    for (const m of this.movers) m.obj.position.x = (m.solid.min.x + m.solid.max.x) / 2;
     for (const m of this.pickups.values()) m.rotation.y = time * 2 + m.position.z;
     for (const g of this.gates) {
       g.open = Math.min(g.target, g.open + dt * 0.9);
@@ -351,39 +349,24 @@ export class World {
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     root.rotation.y += turn * (1 - Math.exp(-14 * dt));
     const speed = Math.hypot(player.vel.x, player.vel.z);
-    if (player.ground) {
-      this.walk += speed * dt * 2.1;
-      const swing = Math.sin(this.walk) * Math.min(1, speed / 4) * 0.8;
-      legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
-      arms[0].rotation.x = -swing; arms[1].rotation.x = swing;
-      arms[0].rotation.z = -0.12;
-      arms[1].rotation.z = 0.12;
-      this.dustAt += speed * dt;
-      if (this.dustAt > 1.5 && speed > 4) { this.dustAt = 0; this.dust(p, 2); }
-    } else {
-      legs[0].rotation.x = 0.5; legs[1].rotation.x = -0.4;
-      arms[0].rotation.z = -1.1; arms[1].rotation.z = 1.1;
-    }
+    this.walk += speed * dt * 2.1;
+    const swing = Math.sin(this.walk) * Math.min(1, speed / 4) * 0.8;
+    legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+    arms[0].rotation.x = -swing; arms[1].rotation.x = swing;
+    arms[0].rotation.z = -0.12;
+    arms[1].rotation.z = 0.12;
+    this.dustAt += speed * dt;
+    if (this.dustAt > 1.5 && speed > 4) { this.dustAt = 0; this.dust(p, 2); }
     // Le corps se penche dans la course et respire à l'arrêt ; l'écharpe suit le vent.
     const run = Math.min(1, speed / 6);
     body.rotation.x += (run * 0.16 - body.rotation.x) * (1 - Math.exp(-10 * dt));
-    body.position.y = player.ground ? Math.abs(Math.sin(this.walk)) * 0.05 * run + Math.sin(time * 2.2) * 0.008 : 0;
+    body.position.y = Math.abs(Math.sin(this.walk)) * 0.05 * run + Math.sin(time * 2.2) * 0.008;
     scarf.forEach((s, i) => {
-      s.rotation.x = (i ? 0.12 : -0.9 + run * 0.95) + Math.sin(time * (4 + run * 7) - i * 0.9) * (0.1 + run * 0.16) + (player.ground ? 0 : Math.max(-0.5, Math.min(0.5, player.vel.y * 0.05)) * -1);
+      s.rotation.x = (i ? 0.12 : -0.9 + run * 0.95) + Math.sin(time * (4 + run * 7) - i * 0.9) * (0.1 + run * 0.16);
       s.rotation.y = Math.sin(time * 3 - i) * 0.12;
     });
-    if (player.landed) this.dust(p, 7);
-    if (player.landed) this.squash = 0.22;
-    if (player.jumped) this.squash = -0.18;
-    this.squash *= Math.exp(-10 * dt);
-    body.scale.set(1 + this.squash * 0.5, 1 - this.squash, 1 + this.squash * 0.5);
 
-    const floor = groundBelow(p, level.solids);
-    this.blob.visible = floor !== null;
-    if (floor !== null) {
-      this.blob.position.set(p.x, floor + 0.02, p.z);
-      this.blob.scale.setScalar(Math.max(0.5, 1 - (p.y - floor) * 0.15));
-    }
+    this.blob.position.set(p.x, p.y + 0.02, p.z);
 
     // Vue d'ensemble : ciel de plein jour pour toutes les îles, brume repoussée au loin.
     // La carte se lit en plein jour, quelle que soit l'île en cours.

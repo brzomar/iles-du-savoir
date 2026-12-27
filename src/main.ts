@@ -1,7 +1,6 @@
 import { Sound } from './audio/audio';
 import { FollowCamera, MapCamera } from './game/camera';
 import { Input } from './game/input';
-import { updateSolids } from './game/physics';
 import { Player } from './game/player';
 import { Quest } from './game/quests';
 import { loadSave, writeSave, type Progress } from './game/state';
@@ -21,7 +20,7 @@ const world = new World(el('game') as HTMLCanvasElement);
 const cam = new FollowCamera();
 const mapCam = new MapCamera();
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const input = new Input(el('game'), el('stick'), el('jump'), (dx, dy) => cam.rotate(dx, dy));
+const input = new Input(el('game'), el('stick'), (dx, dy) => cam.rotate(dx, dy));
 
 let mode: 'menu' | 'play' | 'quiz' | 'talk' | 'map' | 'end' = 'menu';
 let level: Level;
@@ -31,7 +30,7 @@ let quests: Quest[] = [];
 let coins = new Set<string>();
 let shared = false;
 let island = 0;
-/** Temps du jeu, figé en pause pour que les plateformes n'avancent pas sans le joueur. */
+/** Temps du jeu, figé en pause. */
 let time = 0;
 /** Temps du décor, qui continue toujours. */
 let ambient = 0;
@@ -41,7 +40,7 @@ let hintAt = 0;
 
 function setup(progress: Progress): void {
   run = progress;
-  level = buildLevel(run.difficulty, save.world);
+  level = buildLevel(save.world);
   world.load(level);
   for (let i = 0; i < run.gates; i++) { openGate(level.islands[i]); world.openGate(i, true); }
   for (const id of run.stars) world.collect(id, false);
@@ -128,8 +127,7 @@ function travel(i: number): void {
   if (mapFrom === 'menu') { mapFrom = 'play'; play(saved() ?? fresh()); }
   closeMap();
   island = i;
-  player.checkpoint = level.islands[i].spawn;
-  player.respawn();
+  player.place(level.islands[i].spawn);
   cam.snap(player.pos);
   intro();
 }
@@ -220,7 +218,7 @@ function questRules(): boolean {
       sound.coin();
       ui.toast(q.ready ? fill(ui.t.allFound, { name: ui.t.quests[q.island.def.id].name }) : fill(ui.t.found, { n: q.found.size, total: q.items.length }));
     }
-    const what = q.visit(player.pos, player.ground !== null);
+    const what = q.visit(player.pos);
     if (what) { talk(q, what); return true; }
   }
   return false;
@@ -244,25 +242,16 @@ function rules(): void {
 
   if (questRules()) return;
 
-  // Points de passage : le terrain de départ et celui d'arrivée de chaque île.
   if (ground) for (const isl of level.islands) {
     if (ground === isl.start) {
-      player.checkpoint = isl.spawn;
       if (island !== isl.index) { island = isl.index; intro(); }
     } else if (ground === isl.end) {
-      player.checkpoint = isl.endSpawn;
       island = isl.index;
     }
   }
   if (ground === level.view) { finish(); return; }
 
   const isl = level.islands[island];
-  if (pos.y < Math.min(isl.y, isl.endY) - 9) {
-    player.respawn();
-    ui.toast(ui.t.fell, '', 2200);
-    return;
-  }
-
   const needsSharing = level.coins.some((c) => c.island === island) && !shared && isl.gate.enabled;
   const chest = isl.props.find((p) => p.type === 'box');
   if (needsSharing && chest && Math.hypot(chest.pos.x - pos.x, chest.pos.z - pos.z) < 1.9 && ground) {
@@ -281,23 +270,13 @@ function simulate(dt: number): void {
   // Pas fins pour des collisions fiables, même si l'affichage ralentit.
   const steps = Math.max(1, Math.ceil(dt * 120));
   const move = input.read(cam.yaw);
-  let jumped = false, landed = false;
   for (let i = 0; i < steps; i++) {
     const h = dt / steps;
     time += h;
-    updateSolids(level.solids, time);
-    player.step(i === 0 ? move : { ...move, jump: false }, level.solids, h);
-    jumped ||= player.jumped;
-    landed ||= player.landed;
+    player.step(move, level.floors, level.walls, h);
   }
-  player.jumped = jumped;
-  player.landed = landed;
-  if (jumped) sound.jump();
-  if (landed) sound.land();
-  if (player.ground) {
-    stepDistance += Math.hypot(player.vel.x, player.vel.z) * dt;
-    if (stepDistance > 1.5) { stepDistance = 0; sound.step(); }
-  }
+  stepDistance += Math.hypot(player.vel.x, player.vel.z) * dt;
+  if (stepDistance > 1.5) { stepDistance = 0; sound.step(); }
 }
 
 /** Points qui doivent tous rester visibles sur la carte. */
@@ -327,7 +306,7 @@ function frame(dt: number): void {
   if (mode === 'end') cam.admire(dt);
   if (mode === 'menu') cam.yaw = Math.sin(ambient * 0.12) * 0.5;
   world.overview = mapCam.blend;
-  world.update(dt, ambient, player, level, island, quests);
+  world.update(dt, ambient, player, island, quests);
   cam.update(world.camera, player.pos, dt);
   mapCam.update(world.camera, mapMarks(), ui.lang === 'ar', dt, calm.matches);
   if (mode === 'map') {

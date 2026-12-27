@@ -55,8 +55,6 @@ export class Sound {
   wings(): void { for (let i = 0; i < 7; i++) this.puff(1500, 0.05, 0.16, i * 0.065); }
 
   step(): void { this.puff(700 + Math.random() * 300, 0.06, 0.1); }
-  jump(): void { this.puff(1200, 0.12, 0.09); }
-  land(): void { this.puff(260, 0.12, 0.3); }
   coin(): void { this.drop(900, 1500, 0.1, 0.15); }
   star(): void { this.drop(600, 1300, 0.12, 0.2); this.drop(900, 1900, 0.12, 0.14, 0.09); }
   good(): void { [0, 0.1, 0.2].forEach((t, i) => this.drop(500 + i * 180, 1000 + i * 320, 0.14, 0.2, t)); }

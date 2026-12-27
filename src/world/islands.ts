@@ -1,5 +1,3 @@
-import type { Motion } from '../game/physics';
-
 export type WorldId = 'piliers' | 'sira' | 'coran';
 export type IslandId = 'shahada' | 'salat' | 'zakat' | 'sawm' | 'hajj'
   | 'makkah' | 'hira' | 'hijra' | 'madina' | 'rahma'
@@ -13,7 +11,7 @@ export type PropType = 'arch' | 'tree' | 'palm' | 'bush' | 'fountain' | 'stall' 
   | 'well' | 'bench' | 'pots' | 'crate' | 'meal' | 'camel' | 'sheep' | 'rock' | 'shelf' | 'desk' | 'hive';
 
 /** Coordonnées locales : le parcours avance vers -Z, `y` est le dessus de la plateforme. */
-export interface PlatformDef { x: number; y: number; z: number; w: number; d: number; motion?: Motion }
+export interface PlatformDef { x: number; y: number; z: number; w: number; d: number }
 export interface PropDef { type: PropType; x: number; z: number; end?: boolean; rot?: number }
 export type ItemType = 'seeds' | 'jug' | 'cat' | 'dates' | 'bag' | 'lamb' | 'lamp' | 'bread' | 'sapling' | 'scope' | 'quill' | 'net' | 'flowers' | 'glasses';
 /** Villageois posé sur le terrain de départ, et objets à lui rapporter. */
@@ -99,11 +97,11 @@ export const PILLARS: IslandDef[] = [
     sky: { top: 0x141c5c, bottom: 0x6a5cc0, sun: 0xb9c8ff, sunPower: 1.5, ambient: 0.7, night: 1 },
     platforms: [
       { x: 0, y: 0, z: -15, w: 3, d: 3 },
-      { x: 0, y: 0, z: -20.5, w: 3.5, d: 3, motion: { amp: 3, period: 6, phase: 0 } },
+      { x: 2.4, y: 0, z: -20.5, w: 3.5, d: 3 },
       { x: 0, y: 0.5, z: -25.5, w: 3, d: 3 },
-      { x: 0, y: 0.5, z: -30, w: 3.5, d: 3, motion: { amp: 3, period: 5, phase: 0.5 } },
+      { x: -2.4, y: 0.5, z: -30, w: 3.5, d: 3 },
     ],
-    stars: [[0, 0, -6], [0, 0, -15], [3, 0, -20.5], [0, 0.5, -25.5], [-3, 0.5, -30], [5, 0.5, -38]],
+    stars: [[0, 0, -6], [0, 0, -15], [2.4, 0, -20.5], [0, 0.5, -25.5], [-2.4, 0.5, -30], [5, 0.5, -38]],
     quest: { x: -3.6, z: -6.5, robe: 0xe8743b, hat: 0xf6ead0, style: 'turban', item: 'dates', items: [[5.6, 0, -3], [5, 0, -11], [-5.6, 0, -10.6]] },
     props: [
       { type: 'meal', x: -5.2, z: -3 },
@@ -118,7 +116,7 @@ export const PILLARS: IslandDef[] = [
     platforms: [
       { x: 0, y: 0.8, z: -14.8, w: 2.6, d: 2.6 },
       { x: 2.5, y: 1.6, z: -18.9, w: 2.6, d: 2.6 },
-      { x: 0, y: 1.6, z: -23.6, w: 3, d: 2.8, motion: { amp: 2.5, period: 5, phase: 0 } },
+      { x: 0, y: 1.6, z: -23.6, w: 3, d: 2.8 },
       { x: -2, y: 2.4, z: -28.2, w: 2.6, d: 2.6 },
       { x: 0, y: 1.6, z: -31.9, w: 2.6, d: 2.4 },
     ],

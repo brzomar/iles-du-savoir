@@ -1,93 +1,76 @@
 import { describe, expect, it } from 'vitest';
-import { HALF, makeSolid, updateSolids, type Solid } from '../src/game/physics';
+import { HALF, floorAt, makeFloor, makeWalkway, makeWall, overlaps, type Vec3 } from '../src/game/physics';
 import { Player } from '../src/game/player';
+import { buildLevel, openGate, type Level } from '../src/world/level';
 import { WORLD_IDS } from '../src/world/worlds';
-import { COINS_NEEDED, buildLevel, openGate } from '../src/world/level';
 
 const DT = 1 / 120;
-const still = { x: 0, z: 0, jump: false, held: false };
 
-describe('collisions', () => {
-  it('atterrit sur le sol et s’arrête contre un mur', () => {
-    const solids = [makeSolid(0, 0, 0, 10, 1, 10), makeSolid(3, 5, 0, 1, 5, 10)];
-    const p = new Player({ x: 0, y: 2, z: 0 });
-    for (let i = 0; i < 240; i++) p.step({ ...still, x: 1 }, solids, DT);
-    expect(p.pos.y).toBe(0);
-    expect(p.ground).toBe(solids[0]);
-    expect(p.pos.x).toBeCloseTo(2.5 - HALF);
-  });
-
-  it('est transporté par une plateforme mobile', () => {
-    const solids = [makeSolid(0, 0, 0, 3, 1, 3, { amp: 4, period: 4, phase: 0 })];
+describe('marche', () => {
+  it('s’arrête contre un mur et au bord du vide', () => {
+    const floors = [makeFloor(0, 0, 0, 10, 10)], walls = [makeWall(3, 5, 0, 1, 5, 20)];
     const p = new Player({ x: 0, y: 0, z: 0 });
-    for (let i = 0; i <= 120; i++) { updateSolids(solids, i * DT); p.step(still, solids, DT); }
-    expect(p.pos.x).toBeCloseTo(4, 1);
-    expect(p.ground).toBe(solids[0]);
+    for (let i = 0; i < 240; i++) p.step({ x: 1, z: 0 }, floors, walls, DT);
+    expect(p.pos.x).toBeCloseTo(2.5 - HALF, 1);
+    for (let i = 0; i < 360; i++) p.step({ x: 0, z: -1 }, floors, walls, DT);
+    expect(p.pos.z).toBeCloseTo(-5, 1);
+    expect(p.pos.y).toBe(0);
+    expect(p.ground).toBe(floors[0]);
   });
 
-  it('un appui court saute moins haut', () => {
-    const apex = (held: boolean) => {
-      const solids = [makeSolid(0, 0, 0, 9, 1, 9)];
-      const p = new Player({ x: 0, y: 0, z: 0 });
-      p.step(still, solids, DT);
-      let max = 0;
-      for (let i = 0; i < 100; i++) { p.step({ ...still, jump: i === 0, held }, solids, DT); max = Math.max(max, p.pos.y); }
-      return max;
-    };
-    expect(apex(true)).toBeGreaterThan(1.6);
-    expect(apex(false)).toBeLessThan(apex(true) * 0.6);
+  it('glisse le long d’une passerelle en biais jusqu’en haut', () => {
+    const a = makeFloor(0, 0, 0, 4, 4), b = makeFloor(4, 1, -8, 4, 4);
+    const floors = [a, b, makeWalkway(a, b, 1.1)];
+    const p = new Player({ x: 0.9, y: 0, z: 0 });
+    for (let i = 0; i < 300; i++) p.step({ x: 0, z: -1 }, floors, [], DT);
+    expect(p.ground).toBe(b);
+    expect(p.pos.y).toBe(1);
   });
 });
 
-/** Un robot joue tout le parcours avec la vraie physique : prouve que chaque saut est faisable. */
-describe.each(WORLD_IDS.flatMap((w) => [[w, 'easy'], [w, 'normal']] as const))('parcours %s en mode %s', (world, difficulty) => {
-  it('se termine de bout en bout sans chute', () => {
-    const level = buildLevel(difficulty, world);
-    const p = new Player(level.islands[0].spawn);
-    const got = new Set<string>();
-    let time = 0;
-    const goTo = (target: Solid) => {
-      for (let i = 0; i < 120 * 20; i++) {
-        time += DT;
-        updateSolids(level.solids, time);
-        if (p.ground === target) {
-          const cz = (target.min.z + target.max.z) / 2;
-          if (p.pos.z < cz + 0.1) return;
-        }
-        const tx = (target.min.x + target.max.x) / 2;
-        const from = p.ground;
-        let mz = -1, jump = false;
-        if (from && from !== target) {
-          const edge = p.pos.z - from.min.z;
-          const flat = Math.abs(from.min.z - target.max.z) < 0.01 && from.max.y === target.max.y;
-          if ((from.motion || target.motion) && edge < 0.9 && Math.abs(tx - p.pos.x) > 1.2) mz = 0; // attend l'alignement
-          else if (!flat && edge < 0.3) jump = true;
-        }
-        // En l'air, vise le centre de la cible au lieu de la survoler.
-        if (!from) mz = Math.max(-1, Math.min(1, ((target.min.z + target.max.z) / 2 - p.pos.z) * 2));
-        // Reste sur sa plateforme pendant l'attente.
-        let mx = Math.max(-1, Math.min(1, (tx - p.pos.x) * 2));
-        if (from && from !== target) {
-          if (mx > 0 && p.pos.x > from.max.x - 0.3) mx = 0;
-          if (mx < 0 && p.pos.x < from.min.x + 0.3) mx = 0;
-        }
-        p.step({ x: mx, z: mz, jump, held: true }, level.solids, DT);
-        for (const c of [...level.coins, ...level.stars]) {
-          if (Math.hypot(c.pos.x - p.pos.x, c.pos.y - p.pos.y - 0.75, c.pos.z - p.pos.z) < 1.1) got.add(c.id);
-        }
-        expect(p.pos.y, `chute vers z=${target.min.z}`).toBeGreaterThan(target.max.y - 3);
-      }
-      throw new Error(`cible jamais atteinte : z=${target.min.z}, joueur ${JSON.stringify(p.pos)}`);
-    };
-    for (const isl of level.islands) {
-      for (const s of [isl.start, ...isl.platforms, isl.end]) goTo(s);
-      // La porte fermée arrête le joueur.
-      for (let i = 0; i < 240; i++) p.step({ x: 0, z: -1, jump: i === 60, held: true }, level.solids, DT);
-      expect(p.pos.z).toBeGreaterThan(isl.gate.max.z);
-      openGate(isl);
-      goTo(isl.bridge);
+/** Explore tout ce qui est accessible à pied depuis un point. */
+function explore(level: Level, from: Vec3): Vec3[] {
+  const S = 0.2, seen = new Set<string>(), out: Vec3[] = [], todo = [{ ...from }];
+  while (todo.length) {
+    const p = todo.pop()!;
+    const key = `${Math.round(p.x / S)},${Math.round(p.z / S)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(p);
+    for (const [dx, dz] of [[S, 0], [-S, 0], [0, S], [0, -S]]) {
+      const to = { x: p.x + dx, y: p.y, z: p.z + dz };
+      const at = floorAt(to, level.floors);
+      if (!at) continue;
+      to.y = at.y;
+      if (!level.walls.some((w) => overlaps(to, w))) todo.push(to);
     }
-    goTo(level.view);
-    if (level.coins.length) expect([...got].filter((id) => id.startsWith('c')).length).toBeGreaterThanOrEqual(COINS_NEEDED);
+  }
+  return out;
+}
+
+describe.each(WORLD_IDS)('parcours %s', (world) => {
+  it('tout s’atteint en marchant, et chaque porte fermée bloque', () => {
+    const level = buildLevel(world);
+    for (const isl of level.islands) {
+      const area = explore(level, isl.spawn);
+      expect(Math.min(...area.map((p) => p.z))).toBeGreaterThan(isl.gate.max.z);
+      for (const it of [...level.stars, ...level.coins, ...level.items].filter((i) => i.island === isl.index)) {
+        expect(area.some((p) => Math.hypot(p.x - it.pos.x, p.y + 0.75 - it.pos.y, p.z - it.pos.z) < 1), it.id).toBe(true);
+      }
+      expect(area.some((p) => Math.hypot(p.x - isl.npc.x, p.z - isl.npc.z) < 1.5)).toBe(true);
+      openGate(isl);
+    }
+    expect(explore(level, level.islands[0].spawn).some((p) => floorAt(p, level.floors)?.floor === level.view)).toBe(true);
+  });
+
+  it('pousser simplement vers l’avant mène du départ à la vue finale', () => {
+    const level = buildLevel(world);
+    level.islands.forEach(openGate);
+    const p = new Player(level.islands[0].spawn);
+    for (let i = 0; i < 120 * 120 && p.ground !== level.view; i++) {
+      p.step({ x: 0, z: -1 }, level.floors, level.walls, DT);
+      expect(p.ground, JSON.stringify(p.pos)).not.toBeNull();
+    }
+    expect(p.ground, JSON.stringify(p.pos)).toBe(level.view);
   });
 });

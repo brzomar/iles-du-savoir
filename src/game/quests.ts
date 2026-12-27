@@ -21,11 +21,11 @@ export class Quest {
   get ready(): boolean { return this.state === 'active' && this.found.size === this.items.length; }
 
   /** À appeler à chaque image : renvoie ce que le villageois veut dire, une seule fois par visite. */
-  visit(p: Vec3, grounded: boolean): QuestEvent {
+  visit(p: Vec3): QuestEvent {
     const n = this.island.npc;
     const d = Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z);
     if (d > LEAVE) this.greeted = false;
-    if (d > TALK || !grounded || this.greeted || this.state === 'done') return null;
+    if (d > TALK || this.greeted || this.state === 'done') return null;
     this.greeted = true;
     if (this.state === 'idle') return 'ask';
     if (!this.ready) return 'remind';

@@ -42,7 +42,7 @@ export const SIRA: IslandDef[] = [
     platforms: [
       { x: 0, y: -0.6, z: -15, w: 3, d: 3 },
       { x: -2.2, y: -1.3, z: -20, w: 3, d: 3 },
-      { x: 0.4, y: -2, z: -25, w: 3.2, d: 3, motion: { amp: 2.4, period: 5.5, phase: 0 } },
+      { x: 0.4, y: -2, z: -25, w: 3.2, d: 3 },
       { x: 0, y: -3, z: -30, w: 3.2, d: 3 },
     ],
     stars: [[0, -0.6, -15], [-2.2, -1.3, -20], [0.4, -2, -25], [0, -3, -30], [5.6, 0, -10.8], [-5.6, -4, -41]],
@@ -73,9 +73,9 @@ export const SIRA: IslandDef[] = [
     sky: { top: 0x5bb0f5, bottom: 0xffe3ea, sun: 0xfff0e0, sunPower: 2.05, ambient: 0.35, night: 0 },
     platforms: [
       { x: 0, y: 0.5, z: -14.8, w: 3.2, d: 2.8 },
-      { x: 0, y: 0.9, z: -19.6, w: 3.4, d: 2.8, motion: { amp: 2.4, period: 6, phase: 0 } },
+      { x: 0, y: 0.9, z: -19.6, w: 3.4, d: 2.8 },
       { x: 1.6, y: 1.5, z: -24.4, w: 3, d: 2.8 },
-      { x: 0, y: 1.2, z: -29.4, w: 3.4, d: 2.8, motion: { amp: 2.2, period: 5.4, phase: 0.5 } },
+      { x: 0, y: 1.2, z: -29.4, w: 3.4, d: 2.8 },
     ],
     stars: [[0, 0.5, -14.8], [0, 0.9, -19.6], [1.6, 1.5, -24.4], [0, 1.2, -29.4], [5.8, 0, -11], [-5.6, 1.2, -41]],
     quest: { x: 3.4, z: -5, robe: 0x5b6fa8, hat: 0xf2b134, style: 'cap', item: 'sapling', items: [[-5.8, 0, -10.8], [5.8, 0, -1.6], [5.6, 1.2, -41]] },

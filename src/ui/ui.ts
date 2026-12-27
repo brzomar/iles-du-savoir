@@ -39,7 +39,6 @@ export class UI {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.title = this.t.title;
-    $('jump').textContent = this.t.jump;
     this.hudKey = '';
   }
 
@@ -48,7 +47,8 @@ export class UI {
     $('touch').hidden = !on || !this.touch;
   }
 
-  clear(): void { $('screen').innerHTML = ''; }
+  /** Retire aussi la classe : le calque de la carte resterait sinon, invisible, par-dessus le joystick. */
+  clear(): void { $('screen').innerHTML = ''; $('screen').className = ''; }
 
   hud(d: HudData): void {
     const key = JSON.stringify(d) + this.lang;
@@ -62,7 +62,7 @@ export class UI {
       <button class="chip" type="button" data-a="menu">${this.t.menu}</button>`;
     $('hud').onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
-      b?.blur(); // sinon Espace rouvrirait la carte au lieu de sauter
+      b?.blur(); // sinon Espace rouvrirait la carte en pleine partie
       if (b?.dataset.a === 'map') this.onMap();
       if (b?.dataset.a === 'menu') this.onMenu();
     };
